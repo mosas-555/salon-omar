@@ -101,7 +101,7 @@
 
 <script>
   const SUPABASE_URL = 'https://ykpnrnfguhifjgxejvyw.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_ViUALrmdoNHkjvxwbin0Gw_2CVLR3ND';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrcG5ybmZndWhpZmpneGVqdnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDMzMzksImV4cCI6MjExMjQ3OTMzOX0.BnjPmGTcC2a5dWR1vmvIOASaCeVZvB_loZB-gcU7CRo';
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let countdownInterval = null;
@@ -114,7 +114,7 @@
 
     const { data, error } = await db.from('admin_settings').select('*').eq('id', 1).single();
     if (error || !data) {
-      return showAlert('login-msg', 'تأكد من تشغيل كود SQL الخاص بالإدارة في Supabase', 'error');
+      return showAlert('login-msg', 'خطأ في الاتصال: ' + (error ? error.message : 'الجدول فارغ'), 'error');
     }
 
     if (user === data.username && pass === data.password) {
@@ -225,11 +225,11 @@
       text: scanUrl,
       width: 210,
       height: 210,
-      colorDark: "#380A14",
+      colorDark: "#24050C",
       colorLight: "#FFFFFF"
     });
 
-    startTimer(300); // 5 دقائق كحد أقصى قبل الانتهاء التلقائي
+    startTimer(300);
   }
 
   function startTimer(seconds) {
