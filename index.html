@@ -29,7 +29,7 @@
     <div id="claim-msg" class="alert"></div>
   </div>
 
-  <!-- 2. شاشة العميل الرئيسية (لعرض السكور أو المسح اليدوي) -->
+  <!-- 2. شاشة العميل الرئيسية -->
   <div id="dashboard-section" class="hidden">
     <p style="font-size: 16px; font-weight: 700;">مرحباً، <span id="display-name"></span></p>
 
@@ -71,7 +71,7 @@
 
 <script>
   const SUPABASE_URL = 'https://ykpnrnfguhifjgxejvyw.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_ViUALrmdoNHkjvxwbin0Gw_2CVLR3ND';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrcG5ybmZndWhpZmpneGVqdnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDMzMzksImV4cCI6MjExMjQ3OTMzOX0.BnjPmGTcC2a5dWR1vmvIOASaCeVZvB_loZB-gcU7CRo';
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let deviceId = null;
@@ -91,12 +91,10 @@
       currentUser = user;
     }
 
-    // التحقق هل الزبون قادم من مسح كود QR
     const urlParams = new URLSearchParams(window.location.search);
     activeToken = urlParams.get('token');
 
     if (activeToken) {
-      // مسح التوكن من شريط العنوان فوراً
       window.history.replaceState({}, document.title, window.location.pathname);
       await prepareClaimScreen(activeToken);
     } else {
@@ -107,12 +105,10 @@
   async function prepareClaimScreen(token) {
     document.getElementById('claim-section').classList.remove('hidden');
 
-    // تعبئة الاسم تلقائياً لو كان الزبون زار الصالون قبل كده
     if (currentUser && currentUser.name && currentUser.name !== 'عميل') {
       document.getElementById('claim-name').value = currentUser.name;
     }
 
-    // التأكد مبدئياً إن الكود صالح ولم يُستخدم
     const { data: qrData } = await db.from('qr_tokens').select('*').eq('token', token).single();
     if (!qrData || qrData.is_used) {
       document.getElementById('confirm-btn').disabled = true;
@@ -122,7 +118,7 @@
 
   async function confirmVisit() {
     const btn = document.getElementById('confirm-btn');
-    btn.disabled = true; // قفل الزر فوراً لمنع التكرار
+    btn.disabled = true;
 
     const enteredName = document.getElementById('claim-name').value.trim();
     if (!enteredName) {
@@ -130,7 +126,6 @@
       return showAlert('claim-msg', 'من فضلك اكتب اسمك أولاً', 'error');
     }
 
-    // التحقق اللحظي من الداتابيز قبل التسجيل
     const { data: qrData } = await db.from('qr_tokens').select('*').eq('token', activeToken).single();
     if (!qrData) return showAlert('claim-msg', 'كود غير صحيح', 'error');
     if (qrData.is_used) return showAlert('claim-msg', 'هذا الكود تم استخدامه مسبقاً', 'error');
@@ -138,14 +133,12 @@
     const diffMinutes = (new Date() - new Date(qrData.created_at)) / 60000;
     if (diffMinutes > 5) return showAlert('claim-msg', 'انتهت صلاحية هذا الكود، اطلب كوداً جديداً من الإدارة', 'error');
 
-    // 1. حرق الكود نهائياً (Single-Use)
     await db.from('qr_tokens').update({
       is_used: true,
       used_by_name: enteredName,
       used_by_phone: deviceId
     }).eq('token', activeToken);
 
-    // 2. تحديث أو إنشاء حساب العميل
     let newCount = 1;
     let newStreak = 1;
 
@@ -171,7 +164,6 @@
       }]);
     }
 
-    // 3. عرض شاشة الشكر والخروج من صفحة التأكيد
     document.getElementById('claim-section').classList.add('hidden');
     document.getElementById('thankyou-section').classList.remove('hidden');
 
@@ -181,10 +173,8 @@
 
     document.getElementById('thankyou-details').innerText = `تم تسجيل زيارتك بنجاح يا ${enteredName}.\n${rewardNote}`;
 
-    // الخروج التلقائي بعد 3.5 ثواني
     setTimeout(() => {
       window.close();
-      // في حال منع المتصفح إغلاق التبويب، يتم تحويله للصفحة الرئيسية النظيفة
       window.location.href = window.location.pathname;
     }, 3500);
   }
