@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OMAR SALON</title>
+  <title>SALON OMAR</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -18,20 +18,40 @@
   </a>
 
   <div class="header">
-    <div class="brand-title">OMAR SALON</div>
-    <div class="brand-sub">أهلاً بك في <span style="font-family: 'Montserrat', sans-serif; font-weight: 700;">OMAR SALON</span></div>
+    <div class="brand-title">SALON OMAR</div>
+    <div class="brand-sub">أهلاً بك في <span style="font-family: 'Montserrat', sans-serif; font-weight: 700;">SALON OMAR</span></div>
     <div class="divider"></div>
   </div>
 
-  <!-- شاشة تحميل سريعة عند المسح -->
+  <!-- 1. شاشة تحميل سريعة عند المسح -->
   <div id="loading-section" class="hidden">
-    <p style="font-size: 14px; color: var(--text-muted); padding: 20px 0;">جاري تسجيل زيارتك...</p>
+    <p style="font-size: 14px; color: var(--text-muted); padding: 24px 0;">جاري تسجيل زيارتك...</p>
   </div>
 
-  <!-- شاشة العميل الرئيسية المباشرة -->
+  <!-- 2. الواجهة الرئيسية النظيفة (ترحيب + Scan QR فقط) -->
+  <div id="welcome-section" class="hidden">
+    <p style="font-size: 15px; color: var(--text-muted); margin: 10px 0 22px; line-height: 1.7;">
+      امسح الكود لتسجيل زيارتك ومتابعة رصيدك
+    </p>
+
+    <button class="btn" id="scan-btn" onclick="startScanner()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
+      <span style="font-family: 'Montserrat', sans-serif; letter-spacing: 0.5px;">Scan QR</span>
+    </button>
+
+    <div id="reader" class="hidden"></div>
+    <div id="welcome-msg" class="alert"></div>
+
+    <!-- زر جانبي أنيق لو العميل حب يفتح بطاقته يشوف الدوائر -->
+    <button class="btn btn-outline" id="my-card-btn" onclick="openUserCard()" style="margin-top: 12px;">
+      عرض بطاقتي ونقاطي
+    </button>
+  </div>
+
+  <!-- 3. صفحة العميل الخاصة (تظهر بعد المسح أو عند الضغط على بطاقتي) -->
   <div id="dashboard-section" class="hidden">
     <div class="user-header">
-      <p style="font-size: 15px; font-weight: 700;">أهلاً بك في <span style="font-family: 'Montserrat', sans-serif;">OMAR SALON</span></p>
+      <p style="font-size: 15px; font-weight: 700;">بطاقة ولاء <span style="font-family: 'Montserrat', sans-serif;">SALON OMAR</span></p>
       <span class="tier-badge" id="tier-badge">MEMBER</span>
     </div>
 
@@ -54,19 +74,14 @@
       <div class="stamps-grid" id="stamps-grid"></div>
     </div>
 
-    <button class="btn" id="scan-btn" onclick="startScanner()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
-      <span style="font-family: 'Montserrat', sans-serif; letter-spacing: 0.5px;">Scan QR</span>
-    </button>
-    <div id="reader" class="hidden"></div>
-    <div id="dash-msg" class="alert"></div>
+    <button class="btn btn-outline" onclick="backToWelcome()">رجوع للرئيسية</button>
   </div>
 
-  <!-- شاشة الشكر بعد المسح -->
+  <!-- 4. شاشة الشكر بعد المسح -->
   <div id="thankyou-section" class="hidden">
     <h2 style="font-size: 22px; margin-bottom: 10px; color: var(--success-text);">شكراً لك</h2>
     <p id="thankyou-details" style="font-size: 14px; color: var(--text-muted); line-height: 1.7;"></p>
-    <p style="font-size: 12px; color: var(--text-muted); margin-top: 18px;">سيتم تحديث صفحتك تلقائياً...</p>
+    <p style="font-size: 12px; color: var(--text-muted); margin-top: 18px;">جاري عرض بطاقتك...</p>
   </div>
 
   <!-- أيقونات التواصل والسوشيال ميديا -->
@@ -130,36 +145,48 @@
       document.getElementById('loading-section').classList.remove('hidden');
       await processVisit(activeToken);
     } else {
-      showDashboard();
+      showWelcome();
     }
   };
+
+  function showWelcome() {
+    document.getElementById('dashboard-section').classList.add('hidden');
+    document.getElementById('welcome-section').classList.remove('hidden');
+  }
+
+  function backToWelcome() {
+    showWelcome();
+  }
+
+  function openUserCard() {
+    document.getElementById('welcome-section').classList.add('hidden');
+    showDashboard();
+  }
 
   async function processVisit(token) {
     const { data: qrData } = await db.from('qr_tokens').select('*').eq('token', token).single();
 
     if (!qrData || qrData.is_used) {
       document.getElementById('loading-section').classList.add('hidden');
-      showDashboard();
-      return showAlert('dash-msg', 'عذراً، هذا الكود تم استخدامه مسبقاً أو غير صالح.', 'error');
+      showWelcome();
+      return showAlert('welcome-msg', 'عذراً، هذا الكود تم استخدامه مسبقاً أو غير صالح.', 'error');
     }
 
     const diffMinutes = (new Date() - new Date(qrData.created_at)) / 60000;
     if (diffMinutes > 5) {
       document.getElementById('loading-section').classList.add('hidden');
-      showDashboard();
-      return showAlert('dash-msg', 'انتهت صلاحية هذا الكود، اطلب كوداً جديداً من الإدارة.', 'error');
+      showWelcome();
+      return showAlert('welcome-msg', 'انتهت صلاحية هذا الكود، اطلب كوداً جديداً من الإدارة.', 'error');
     }
 
     const customerName = (currentUser && currentUser.name) ? currentUser.name : `عميل #${deviceId.slice(-4)}`;
 
-    // 1. حرق الكود نهائياً (Single-Use)
     await db.from('qr_tokens').update({
       is_used: true,
       used_by_name: customerName,
       used_by_phone: deviceId
     }).eq('token', token);
 
-    // 2. تحديث أو إنشاء حساب العميل تلقائياً
     let newCount = 1;
     let newStreak = 1;
 
@@ -186,12 +213,11 @@
       currentUser = created;
     }
 
-    // 3. عرض شاشة الشكر
     document.getElementById('loading-section').classList.add('hidden');
     document.getElementById('thankyou-section').classList.remove('hidden');
 
     const rewardNote = (newCount % 10 === 0)
-      ? 'تهانينا، لقد وصلت إلى 10 زيارات وحلاقتك القادمة هدية من OMAR SALON.'
+      ? 'تهانينا، لقد وصلت إلى 10 زيارات وحلاقتك القادمة هدية من SALON OMAR.'
       : `إجمالي زياراتك الآن: ${newCount} | الاستريك: ${newStreak}`;
 
     document.getElementById('thankyou-details').innerText = `تم تسجيل زيارتك بنجاح.\n${rewardNote}`;
@@ -199,7 +225,7 @@
     setTimeout(() => {
       document.getElementById('thankyou-section').classList.add('hidden');
       showDashboard();
-    }, 3500);
+    }, 2500);
   }
 
   function showDashboard() {
@@ -211,6 +237,7 @@
     document.getElementById('streak-count').innerText = streak;
 
     const badge = document.getElementById('tier-badge');
+    badge.classList.remove('vip');
     if (count >= 25) {
       badge.innerText = 'GOLD VIP';
       badge.classList.add('vip');
@@ -240,6 +267,7 @@
     const readerDiv = document.getElementById('reader');
     readerDiv.classList.remove('hidden');
     document.getElementById('scan-btn').classList.add('hidden');
+    document.getElementById('my-card-btn').classList.add('hidden');
 
     html5QrCode = new Html5Qrcode("reader");
     html5QrCode.start(
@@ -249,17 +277,21 @@
         await html5QrCode.stop();
         readerDiv.classList.add('hidden');
         document.getElementById('scan-btn').classList.remove('hidden');
+        document.getElementById('my-card-btn').classList.remove('hidden');
 
         let token = decodedText;
         if (decodedText.includes('token=')) {
           token = new URL(decodedText).searchParams.get('token');
         }
-        document.getElementById('dashboard-section').classList.add('hidden');
+        document.getElementById('welcome-section').classList.add('hidden');
         document.getElementById('loading-section').classList.remove('hidden');
         await processVisit(token);
       }
     ).catch(() => {
-      showAlert('dash-msg', 'يرجى السماح بصلاحية الكاميرا', 'error');
+      readerDiv.classList.add('hidden');
+      document.getElementById('scan-btn').classList.remove('hidden');
+      document.getElementById('my-card-btn').classList.remove('hidden');
+      showAlert('welcome-msg', 'يرجى السماح بصلاحية الكاميرا', 'error');
     });
   }
 
