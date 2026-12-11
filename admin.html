@@ -12,7 +12,7 @@
 
 <div class="container">
   <div class="header">
-    <div class="brand-title" style="font-family: 'Montserrat', sans-serif; letter-spacing: 2.5px;">OMAR SALON</div>
+    <div class="brand-title">OMAR SALON</div>
     <div class="brand-sub">لوحة تحكم الإدارة</div>
     <div class="divider"></div>
   </div>
@@ -68,8 +68,21 @@
       <div id="scan-notification" class="alert alert-success"></div>
     </div>
 
-    <!-- تبويب سجل العملاء -->
+    <!-- تبويب سجل العملاء مع إحصائيات وبحث -->
     <div id="view-customers" class="hidden">
+      <div class="stats-grid" style="margin-top: 0;">
+        <div class="stat-card" style="padding: 12px;">
+          <div class="stat-value" id="total-customers" style="font-size: 22px;">0</div>
+          <div class="stat-label">إجمالي العملاء</div>
+        </div>
+        <div class="stat-card" style="padding: 12px;">
+          <div class="stat-value" id="total-visits" style="font-size: 22px;">0</div>
+          <div class="stat-label">إجمالي الحلقات</div>
+        </div>
+      </div>
+
+      <input type="text" id="search-customer" placeholder="ابحث باسم العميل..." oninput="filterCustomers()" style="margin-bottom: 8px; padding: 10px 14px;">
+
       <div class="customers-list" id="customers-container">
         <p style="font-size: 13px; color: var(--text-muted);">جاري تحميل البيانات...</p>
       </div>
@@ -110,6 +123,7 @@
   let countdownInterval = null;
   let activeToken = null;
   let adminData = null;
+  let allCustomers = [];
 
   async function loginAdmin() {
     const user = document.getElementById('admin-user').value.trim();
@@ -190,25 +204,62 @@
   }
 
   async function loadCustomers() {
-    const container = document.getElementById('customers-container');
     const { data } = await db.from('customers').select('*').order('haircuts_count', { ascending: false });
+    allCustomers = data || [];
 
-    if (!data || data.length === 0) {
-      container.innerHTML = '<p style="font-size: 13px; color: var(--text-muted);">لا يوجد عملاء مسجلين حتى الآن.</p>';
+    document.getElementById('total-customers').innerText = allCustomers.length;
+    const totalVisits = allCustomers.reduce((sum, c) => sum + (c.haircuts_count || 0), 0);
+    document.getElementById('total-visits').innerText = totalVisits;
+
+    renderCustomersList(allCustomers);
+  }
+
+  function filterCustomers() {
+    const query = document.getElementById('search-customer').value.trim().toLowerCase();
+    const filtered = allCustomers.filter(c => c.name.toLowerCase().includes(query));
+    renderCustomersList(filtered);
+  }
+
+  function renderCustomersList(list) {
+    const container = document.getElementById('customers-container');
+    if (list.length === 0) {
+      container.innerHTML = '<p style="font-size: 13px; color: var(--text-muted);">لا يوجد عملاء مطابقين.</p>';
       return;
     }
 
-    container.innerHTML = data.map(c => `
-      <div class="customer-item">
-        <div>
-          <div class="customer-name">${c.name}</div>
-          <div class="customer-meta">الاستريك: ${c.streak_count}</div>
+    container.innerHTML = list.map(c => {
+      const hasGift = c.haircuts_count > 0 && c.haircuts_count % 10 === 0;
+      return `
+        <div class="customer-item">
+          <div>
+            <div class="customer-name">
+              <span>${c.name}</span>
+              ${hasGift ? '<span class="reward-pill">حلاقة هدية</span>' : ''}
+            </div>
+            <div class="customer-meta">الاستريك: ${c.streak_count}</div>
+          </div>
+          <div style="font-family: 'Montserrat', sans-serif; font-weight: 800; color: var(--text-light);">
+            ${c.haircuts_count} زيارات
+          </div>
         </div>
-        <div style="font-family: 'Montserrat', sans-serif; font-weight: 800; color: var(--text-light);">
-          ${c.haircuts_count} زيارات
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+  }
+
+  function playSuccessSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+    } catch (e) {}
   }
 
   async function generateNewQR() {
@@ -260,6 +311,7 @@
         if (updated.token === activeToken && updated.is_used) {
           clearInterval(countdownInterval);
           document.getElementById('qr-box').classList.add('hidden');
+          playSuccessSound();
 
           const notif = document.getElementById('scan-notification');
           notif.innerText = `تم المسح بنجاح بواسطة العميل (${updated.used_by_name}) وانتهت صلاحية الكود.`;
