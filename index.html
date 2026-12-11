@@ -28,7 +28,7 @@
     <p style="font-size: 14px; color: var(--text-muted); padding: 24px 0;">جاري تسجيل زيارتك...</p>
   </div>
 
-  <!-- 2. الواجهة الرئيسية النظيفة (Scan QR فقط) -->
+  <!-- 2. الواجهة الرئيسية النظيفة (Scan QR + عرض الملف الشخصي) -->
   <div id="welcome-section" class="hidden">
     <button class="btn" id="scan-btn" onclick="startScanner()" style="margin-top: 8px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
@@ -38,16 +38,16 @@
     <div id="reader" class="hidden"></div>
     <div id="welcome-msg" class="alert"></div>
 
-    <!-- زر جانبي أنيق لو العميل حب يفتح بطاقته يشوف الدوائر -->
     <button class="btn btn-outline" id="my-card-btn" onclick="openUserCard()" style="margin-top: 12px;">
-      عرض بطاقتي ونقاطي
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>عرض الملف الشخصي</span>
     </button>
   </div>
 
-  <!-- 3. صفحة العميل الخاصة (تظهر بعد المسح أو عند الضغط على بطاقتي) -->
+  <!-- 3. صفحة العميل الخاصة (تظهر بعد المسح أو عند الضغط على عرض الملف الشخصي) -->
   <div id="dashboard-section" class="hidden">
     <div class="user-header">
-      <p style="font-size: 15px; font-weight: 700;">بطاقة ولاء <span style="font-family: 'Montserrat', sans-serif;">SALON OMAR</span></p>
+      <p style="font-size: 15px; font-weight: 700;">الملف الشخصي • <span style="font-family: 'Montserrat', sans-serif;">SALON OMAR</span></p>
       <span class="tier-badge" id="tier-badge">MEMBER</span>
     </div>
 
@@ -77,7 +77,7 @@
   <div id="thankyou-section" class="hidden">
     <h2 style="font-size: 22px; margin-bottom: 10px; color: var(--success-text);">شكراً لك</h2>
     <p id="thankyou-details" style="font-size: 14px; color: var(--text-muted); line-height: 1.7;"></p>
-    <p style="font-size: 12px; color: var(--text-muted); margin-top: 18px;">جاري عرض بطاقتك...</p>
+    <p style="font-size: 12px; color: var(--text-muted); margin-top: 18px;">جاري عرض ملفك الشخصي...</p>
   </div>
 
   <!-- أيقونات التواصل والسوشيال ميديا -->
