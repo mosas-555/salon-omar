@@ -28,13 +28,9 @@
     <p style="font-size: 14px; color: var(--text-muted); padding: 24px 0;">جاري تسجيل زيارتك...</p>
   </div>
 
-  <!-- 2. الواجهة الرئيسية النظيفة (ترحيب + Scan QR فقط) -->
+  <!-- 2. الواجهة الرئيسية النظيفة (Scan QR فقط) -->
   <div id="welcome-section" class="hidden">
-    <p style="font-size: 15px; color: var(--text-muted); margin: 10px 0 22px; line-height: 1.7;">
-      امسح الكود لتسجيل زيارتك ومتابعة رصيدك
-    </p>
-
-    <button class="btn" id="scan-btn" onclick="startScanner()">
+    <button class="btn" id="scan-btn" onclick="startScanner()" style="margin-top: 8px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
       <span style="font-family: 'Montserrat', sans-serif; letter-spacing: 0.5px;">Scan QR</span>
     </button>
