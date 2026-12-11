@@ -19,7 +19,7 @@
 
   <div class="header">
     <div class="brand-title">OMAR SALON</div>
-    <div class="brand-sub">أهلاً بك في صالون عمر</div>
+    <div class="brand-sub">أهلاً بك في <span style="font-family: 'Montserrat', sans-serif; font-weight: 700;">OMAR SALON</span></div>
     <div class="divider"></div>
   </div>
 
@@ -31,7 +31,7 @@
   <!-- شاشة العميل الرئيسية المباشرة -->
   <div id="dashboard-section" class="hidden">
     <div class="user-header">
-      <p style="font-size: 15px; font-weight: 700;">أهلاً بك في صالون عمر</p>
+      <p style="font-size: 15px; font-weight: 700;">أهلاً بك في <span style="font-family: 'Montserrat', sans-serif;">OMAR SALON</span></p>
       <span class="tier-badge" id="tier-badge">MEMBER</span>
     </div>
 
@@ -56,7 +56,7 @@
 
     <button class="btn" id="scan-btn" onclick="startScanner()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
-      <span>Scan QR</span>
+      <span style="font-family: 'Montserrat', sans-serif; letter-spacing: 0.5px;">Scan QR</span>
     </button>
     <div id="reader" class="hidden"></div>
     <div id="dash-msg" class="alert"></div>
@@ -102,4 +102,173 @@
 
 <script>
   const SUPABASE_URL = 'https://ykpnrnfguhifjgxejvyw.supabase.co';
-  const SUPABASE_KEY
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrcG5ybmZndWhpZmpneGVqdnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDMzMzksImV4cCI6MjExMjQ3OTMzOX0.BnjPmGTcC2a5dWR1vmvIOASaCeVZvB_loZB-gcU7CRo';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let deviceId = null;
+  let activeToken = null;
+  let currentUser = null;
+  let html5QrCode = null;
+
+  window.onload = async () => {
+    deviceId = localStorage.getItem('omar_salon_device_id');
+    if (!deviceId) {
+      deviceId = 'CUST-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+      localStorage.setItem('omar_salon_device_id', deviceId);
+    }
+
+    let { data: user } = await db.from('customers').select('*').eq('phone', deviceId).single();
+    if (user) {
+      currentUser = user;
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    activeToken = urlParams.get('token');
+
+    if (activeToken) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      document.getElementById('loading-section').classList.remove('hidden');
+      await processVisit(activeToken);
+    } else {
+      showDashboard();
+    }
+  };
+
+  async function processVisit(token) {
+    const { data: qrData } = await db.from('qr_tokens').select('*').eq('token', token).single();
+
+    if (!qrData || qrData.is_used) {
+      document.getElementById('loading-section').classList.add('hidden');
+      showDashboard();
+      return showAlert('dash-msg', 'عذراً، هذا الكود تم استخدامه مسبقاً أو غير صالح.', 'error');
+    }
+
+    const diffMinutes = (new Date() - new Date(qrData.created_at)) / 60000;
+    if (diffMinutes > 5) {
+      document.getElementById('loading-section').classList.add('hidden');
+      showDashboard();
+      return showAlert('dash-msg', 'انتهت صلاحية هذا الكود، اطلب كوداً جديداً من الإدارة.', 'error');
+    }
+
+    const customerName = (currentUser && currentUser.name) ? currentUser.name : `عميل #${deviceId.slice(-4)}`;
+
+    // 1. حرق الكود نهائياً (Single-Use)
+    await db.from('qr_tokens').update({
+      is_used: true,
+      used_by_name: customerName,
+      used_by_phone: deviceId
+    }).eq('token', token);
+
+    // 2. تحديث أو إنشاء حساب العميل تلقائياً
+    let newCount = 1;
+    let newStreak = 1;
+
+    if (currentUser) {
+      newCount = currentUser.haircuts_count + 1;
+      if (currentUser.last_visit) {
+        const daysSince = (new Date() - new Date(currentUser.last_visit)) / (1000 * 60 * 60 * 24);
+        if (daysSince <= 25) newStreak = currentUser.streak_count + 1;
+      }
+      const { data: updated } = await db.from('customers').update({
+        haircuts_count: newCount,
+        streak_count: newStreak,
+        last_visit: new Date().toISOString()
+      }).eq('phone', deviceId).select().single();
+      currentUser = updated;
+    } else {
+      const { data: created } = await db.from('customers').insert([{
+        phone: deviceId,
+        name: customerName,
+        haircuts_count: 1,
+        streak_count: 1,
+        last_visit: new Date().toISOString()
+      }]).select().single();
+      currentUser = created;
+    }
+
+    // 3. عرض شاشة الشكر
+    document.getElementById('loading-section').classList.add('hidden');
+    document.getElementById('thankyou-section').classList.remove('hidden');
+
+    const rewardNote = (newCount % 10 === 0)
+      ? 'تهانينا، لقد وصلت إلى 10 زيارات وحلاقتك القادمة هدية من OMAR SALON.'
+      : `إجمالي زياراتك الآن: ${newCount} | الاستريك: ${newStreak}`;
+
+    document.getElementById('thankyou-details').innerText = `تم تسجيل زيارتك بنجاح.\n${rewardNote}`;
+
+    setTimeout(() => {
+      document.getElementById('thankyou-section').classList.add('hidden');
+      showDashboard();
+    }, 3500);
+  }
+
+  function showDashboard() {
+    document.getElementById('dashboard-section').classList.remove('hidden');
+    const count = currentUser ? currentUser.haircuts_count : 0;
+    const streak = currentUser ? currentUser.streak_count : 0;
+
+    document.getElementById('haircuts-count').innerText = count;
+    document.getElementById('streak-count').innerText = streak;
+
+    const badge = document.getElementById('tier-badge');
+    if (count >= 25) {
+      badge.innerText = 'GOLD VIP';
+      badge.classList.add('vip');
+    } else if (count >= 10) {
+      badge.innerText = 'SILVER VIP';
+      badge.classList.add('vip');
+    } else {
+      badge.innerText = 'MEMBER';
+    }
+
+    const progress = (count > 0 && count % 10 === 0) ? 10 : (count % 10);
+    document.getElementById('reward-text').innerText = `${progress} / 10`;
+
+    const grid = document.getElementById('stamps-grid');
+    grid.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const stamp = document.createElement('div');
+      stamp.className = 'stamp-circle';
+      if (i === 10) stamp.classList.add('gift');
+      if (i <= progress) stamp.classList.add('filled');
+      stamp.innerText = i === 10 ? '10★' : i;
+      grid.appendChild(stamp);
+    }
+  }
+
+  function startScanner() {
+    const readerDiv = document.getElementById('reader');
+    readerDiv.classList.remove('hidden');
+    document.getElementById('scan-btn').classList.add('hidden');
+
+    html5QrCode = new Html5Qrcode("reader");
+    html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      async (decodedText) => {
+        await html5QrCode.stop();
+        readerDiv.classList.add('hidden');
+        document.getElementById('scan-btn').classList.remove('hidden');
+
+        let token = decodedText;
+        if (decodedText.includes('token=')) {
+          token = new URL(decodedText).searchParams.get('token');
+        }
+        document.getElementById('dashboard-section').classList.add('hidden');
+        document.getElementById('loading-section').classList.remove('hidden');
+        await processVisit(token);
+      }
+    ).catch(() => {
+      showAlert('dash-msg', 'يرجى السماح بصلاحية الكاميرا', 'error');
+    });
+  }
+
+  function showAlert(id, text, type) {
+    const el = document.getElementById(id);
+    el.innerText = text;
+    el.className = `alert alert-${type}`;
+    el.style.display = 'block';
+  }
+</script>
+</body>
+</html>
