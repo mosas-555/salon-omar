@@ -11,6 +11,12 @@
 <body>
 
 <div class="container">
+  <!-- زر العودة لصفحة العملاء في الزاوية العلوية على الشمال -->
+  <a href="index.html" class="top-admin-btn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </a>
+
   <div class="header">
     <div class="brand-title">OMAR SALON</div>
     <div class="brand-sub">لوحة تحكم الإدارة</div>
@@ -68,17 +74,11 @@
       <div id="scan-notification" class="alert alert-success"></div>
     </div>
 
-    <!-- تبويب سجل العملاء مع إحصائيات وبحث -->
+    <!-- تبويب سجل العملاء مع إجمالي العملاء وتحكمات التعديل والحذف -->
     <div id="view-customers" class="hidden">
-      <div class="stats-grid" style="margin-top: 0;">
-        <div class="stat-card" style="padding: 12px;">
-          <div class="stat-value" id="total-customers" style="font-size: 22px;">0</div>
-          <div class="stat-label">إجمالي العملاء</div>
-        </div>
-        <div class="stat-card" style="padding: 12px;">
-          <div class="stat-value" id="total-visits" style="font-size: 22px;">0</div>
-          <div class="stat-label">إجمالي الحلقات</div>
-        </div>
+      <div class="single-stat-box">
+        <span class="stat-label">إجمالي العملاء المسجلين</span>
+        <span class="stat-value" id="total-customers" style="font-size: 22px;">0</span>
       </div>
 
       <input type="text" id="search-customer" placeholder="ابحث باسم العميل..." oninput="filterCustomers()" style="margin-bottom: 8px; padding: 10px 14px;">
@@ -111,8 +111,7 @@
 </div>
 
 <div class="footer-links">
-  <a href="index.html" class="admin-link">صفحة العملاء</a>
-  <div class="copyright">Created by M S</div>
+  <a href="https://wa.me/201121305804" target="_blank" class="copyright">Created by M S</a>
 </div>
 
 <script>
@@ -206,11 +205,7 @@
   async function loadCustomers() {
     const { data } = await db.from('customers').select('*').order('haircuts_count', { ascending: false });
     allCustomers = data || [];
-
     document.getElementById('total-customers').innerText = allCustomers.length;
-    const totalVisits = allCustomers.reduce((sum, c) => sum + (c.haircuts_count || 0), 0);
-    document.getElementById('total-visits').innerText = totalVisits;
-
     renderCustomersList(allCustomers);
   }
 
@@ -229,6 +224,7 @@
 
     container.innerHTML = list.map(c => {
       const hasGift = c.haircuts_count > 0 && c.haircuts_count % 10 === 0;
+      const safeName = c.name.replace(/'/g, "\\'");
       return `
         <div class="customer-item">
           <div>
@@ -236,14 +232,48 @@
               <span>${c.name}</span>
               ${hasGift ? '<span class="reward-pill">حلاقة هدية</span>' : ''}
             </div>
-            <div class="customer-meta">الاستريك: ${c.streak_count}</div>
+            <div class="customer-meta">${c.haircuts_count} زيارات • الاستريك: ${c.streak_count}</div>
           </div>
-          <div style="font-family: 'Montserrat', sans-serif; font-weight: 800; color: var(--text-light);">
-            ${c.haircuts_count} زيارات
+
+          <div class="customer-actions">
+            <!-- تعديل الاسم -->
+            <button class="action-icon-btn" title="تعديل الاسم" onclick="editCustomerName('${c.phone}', '${safeName}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+            <!-- تصفير العداد / صرف الهدية -->
+            <button class="action-icon-btn ${hasGift ? 'gold' : ''}" title="تصفير العداد" onclick="resetCustomerVisits('${c.phone}', '${safeName}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <!-- حذف العميل -->
+            <button class="action-icon-btn danger" title="حذف العميل" onclick="deleteCustomer('${c.phone}', '${safeName}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  async function editCustomerName(phone, oldName) {
+    const newName = prompt('اكتب الاسم الجديد للعميل:', oldName);
+    if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
+
+    await db.from('customers').update({ name: newName.trim() }).eq('phone', phone);
+    await loadCustomers();
+  }
+
+  async function resetCustomerVisits(phone, name) {
+    if (!confirm(`هل تريد تصفير عداد زيارات العميل (${name})؟`)) return;
+
+    await db.from('customers').update({ haircuts_count: 0, streak_count: 0 }).eq('phone', phone);
+    await loadCustomers();
+  }
+
+  async function deleteCustomer(phone, name) {
+    if (!confirm(`هل أنت متأكد من حذف العميل (${name}) نهائياً؟`)) return;
+
+    await db.from('customers').delete().eq('phone', phone);
+    await loadCustomers();
   }
 
   function playSuccessSound() {
