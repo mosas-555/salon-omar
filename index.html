@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>صالون عمر</title>
+  <title>OMAR SALON</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -12,7 +12,7 @@
 
 <div class="container">
   <div class="header">
-    <div class="brand-title">صالون عمر</div>
+    <div class="brand-title" style="font-family: 'Montserrat', sans-serif; letter-spacing: 2.5px;">OMAR SALON</div>
     <div class="brand-sub">نظام ولاء العملاء</div>
     <div class="divider"></div>
   </div>
@@ -20,7 +20,7 @@
   <!-- 1. شاشة تأكيد الزيارة عند مسح الكود -->
   <div id="claim-section" class="hidden">
     <p style="font-size: 15px; margin-bottom: 16px; color: var(--text-light);">
-      أهلاً بك في <strong>صالون عمر</strong>، اكتب اسمك لتأكيد زيارتك اليوم
+      أهلاً بك في <strong style="font-family: 'Montserrat', sans-serif;">OMAR SALON</strong>، اكتب اسمك لتأكيد زيارتك اليوم
     </p>
     <div class="form-group">
       <input type="text" id="claim-name" placeholder="اكتب اسمك هنا" style="text-align: center;">
@@ -109,127 +109,4 @@
     document.getElementById('claim-section').classList.remove('hidden');
 
     if (currentUser && currentUser.name && currentUser.name !== 'عميل') {
-      document.getElementById('claim-name').value = currentUser.name;
-    }
-
-    const { data: qrData } = await db.from('qr_tokens').select('*').eq('token', token).single();
-    if (!qrData || qrData.is_used) {
-      document.getElementById('confirm-btn').disabled = true;
-      showAlert('claim-msg', 'عذراً، هذا الكود غير صالح أو تم استخدامه بالفعل.', 'error');
-    }
-  }
-
-  async function confirmVisit() {
-    const btn = document.getElementById('confirm-btn');
-    btn.disabled = true;
-
-    const enteredName = document.getElementById('claim-name').value.trim();
-    if (!enteredName) {
-      btn.disabled = false;
-      return showAlert('claim-msg', 'من فضلك اكتب اسمك أولاً', 'error');
-    }
-
-    const { data: qrData } = await db.from('qr_tokens').select('*').eq('token', activeToken).single();
-    if (!qrData) return showAlert('claim-msg', 'كود غير صحيح', 'error');
-    if (qrData.is_used) return showAlert('claim-msg', 'هذا الكود تم استخدامه مسبقاً', 'error');
-
-    const diffMinutes = (new Date() - new Date(qrData.created_at)) / 60000;
-    if (diffMinutes > 5) return showAlert('claim-msg', 'انتهت صلاحية هذا الكود، اطلب كوداً جديداً من الإدارة', 'error');
-
-    await db.from('qr_tokens').update({
-      is_used: true,
-      used_by_name: enteredName,
-      used_by_phone: deviceId
-    }).eq('token', activeToken);
-
-    let newCount = 1;
-    let newStreak = 1;
-
-    if (currentUser) {
-      newCount = currentUser.haircuts_count + 1;
-      if (currentUser.last_visit) {
-        const daysSince = (new Date() - new Date(currentUser.last_visit)) / (1000 * 60 * 60 * 24);
-        if (daysSince <= 25) newStreak = currentUser.streak_count + 1;
-      }
-      await db.from('customers').update({
-        name: enteredName,
-        haircuts_count: newCount,
-        streak_count: newStreak,
-        last_visit: new Date().toISOString()
-      }).eq('phone', deviceId);
-    } else {
-      await db.from('customers').insert([{
-        phone: deviceId,
-        name: enteredName,
-        haircuts_count: 1,
-        streak_count: 1,
-        last_visit: new Date().toISOString()
-      }]);
-    }
-
-    document.getElementById('claim-section').classList.add('hidden');
-    document.getElementById('thankyou-section').classList.remove('hidden');
-
-    const rewardNote = (newCount % 10 === 0)
-      ? 'تهانينا، لقد وصلت إلى 10 زيارات وحلاقتك القادمة هدية من صالون عمر.'
-      : `إجمالي زياراتك الآن: ${newCount} | الاستريك: ${newStreak}`;
-
-    document.getElementById('thankyou-details').innerText = `تم تسجيل زيارتك بنجاح يا ${enteredName}.\n${rewardNote}`;
-
-    setTimeout(() => {
-      window.close();
-      window.location.href = window.location.pathname;
-    }, 3500);
-  }
-
-  function showDashboard() {
-    document.getElementById('dashboard-section').classList.remove('hidden');
-    if (currentUser) {
-      document.getElementById('display-name').innerText = currentUser.name;
-      document.getElementById('haircuts-count').innerText = currentUser.haircuts_count;
-      document.getElementById('streak-count').innerText = currentUser.streak_count;
-
-      const progress = currentUser.haircuts_count % 10;
-      document.getElementById('reward-text').innerText = `${progress} / 10`;
-      document.getElementById('progress-fill').style.width = `${(progress / 10) * 100}%`;
-    } else {
-      document.getElementById('display-name').innerText = 'زائر جديد';
-    }
-  }
-
-  function startScanner() {
-    const readerDiv = document.getElementById('reader');
-    readerDiv.classList.remove('hidden');
-    document.getElementById('scan-btn').classList.add('hidden');
-
-    html5QrCode = new Html5Qrcode("reader");
-    html5QrCode.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 220, height: 220 } },
-      async (decodedText) => {
-        await html5QrCode.stop();
-        readerDiv.classList.add('hidden');
-        document.getElementById('scan-btn').classList.remove('hidden');
-
-        let token = decodedText;
-        if (decodedText.includes('token=')) {
-          token = new URL(decodedText).searchParams.get('token');
-        }
-        activeToken = token;
-        document.getElementById('dashboard-section').classList.add('hidden');
-        await prepareClaimScreen(token);
-      }
-    ).catch(() => {
-      showAlert('dash-msg', 'يرجى السماح بصلاحية الكاميرا', 'error');
-    });
-  }
-
-  function showAlert(id, text, type) {
-    const el = document.getElementById(id);
-    el.innerText = text;
-    el.className = `alert alert-${type}`;
-    el.style.display = 'block';
-  }
-</script>
-</body>
-</html>
+      document
