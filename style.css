@@ -184,6 +184,7 @@ input:focus {
 
 .btn:hover:not(:disabled) {
   background: var(--btn-white-hover);
+  color: var(--btn-text-burgundy);
   transform: translateY(-1px);
 }
 
@@ -193,18 +194,20 @@ input:focus {
 }
 
 .btn-outline {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.04);
   color: var(--text-light);
-  border: 1px solid var(--card-border);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   font-size: 13px;
-  font-weight: 600;
-  padding: 11px;
+  font-weight: 700;
+  padding: 12px;
   box-shadow: none;
 }
 
-.btn-outline:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.4);
+.btn-outline:hover:not(:disabled) {
+  background: var(--btn-white);
+  color: var(--btn-text-burgundy);
+  border-color: var(--btn-white);
+  transform: translateY(-1px);
 }
 
 .text-link {
