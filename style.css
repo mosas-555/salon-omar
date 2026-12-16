@@ -210,6 +210,29 @@ input:focus {
   transform: translateY(-1px);
 }
 
+.install-pill {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(229, 193, 88, 0.1);
+  border: 1px solid rgba(229, 193, 88, 0.35);
+  color: var(--gold-soft);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: 0.2s;
+}
+
+.install-pill:hover {
+  background: var(--gold-soft);
+  color: #1A0408;
+}
+
 .text-link {
   display: inline-block;
   margin-top: 14px;
@@ -225,7 +248,7 @@ input:focus {
 
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 18px;
   background: rgba(0, 0, 0, 0.45);
   padding: 5px;
@@ -235,12 +258,12 @@ input:focus {
 
 .tab-btn {
   flex: 1;
-  padding: 9px;
+  padding: 9px 4px;
   border: none;
   border-radius: 9px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: 0.2s;
@@ -354,7 +377,8 @@ input:focus {
 .social-row {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .social-icon {
@@ -368,6 +392,7 @@ input:focus {
   align-items: center;
   justify-content: center;
   text-decoration: none;
+  cursor: pointer;
   transition: 0.2s;
 }
 
@@ -375,6 +400,101 @@ input:focus {
   background: var(--btn-white);
   color: var(--btn-text-burgundy);
   transform: translateY(-2px);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  margin-top: 12px;
+  padding: 2px;
+}
+
+.gallery-card {
+  position: relative;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  cursor: pointer;
+}
+
+.gallery-card-footer {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gallery-caption {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-style-btn {
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-light);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: 0.2s;
+}
+
+.book-style-btn:hover {
+  background: var(--btn-white);
+  color: var(--btn-text-burgundy);
+}
+
+.delete-photo-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(13, 2, 5, 0.85);
+  border: 1px solid rgba(229, 115, 115, 0.5);
+  color: var(--error-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.lightbox img {
+  max-width: 100%;
+  max-height: 72vh;
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
 }
 
 #qr-box {
